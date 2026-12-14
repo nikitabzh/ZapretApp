@@ -1,0 +1,9 @@
+src/bin/
+src/obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.pdb
+Thumbs.db
+Desktop.ini
