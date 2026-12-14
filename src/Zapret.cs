@@ -153,7 +153,7 @@ internal static class Zapret
 
         // UAC can start a process in System32. Set the directory inside the elevated console.
         var location = "'" + Path.GetFullPath(root).Replace("'", "''", StringComparison.Ordinal) + "'";
-        var invocation = "& './" + name + "'" + (menu ? " 'admin'" : "");
+        var invocation = menu ? "& './service.bat' 'admin'" : BackgroundStrategy(name);
         var waitOnFailure = menu
             ? """
               Write-Host "Консоль Zapret завершилась с кодом $result." -ForegroundColor Red
@@ -186,6 +186,29 @@ internal static class Zapret
             start.ArgumentList.Add(arg);
         return start;
     }
+
+    // START /B shares the hidden launcher's console. Keep %~dp0 and the original batch encoding intact.
+    private static string BackgroundStrategy(string name) => $$"""
+        $source = Join-Path (Get-Location).Path '{{name}}'
+        $encoding = [Text.Encoding]::GetEncoding(28591)
+        $batch = $encoding.GetString([IO.File]::ReadAllBytes($source))
+        $launch = [regex]'(?im)^([ \t]*@?start[ \t]+(?:"[^"\r\n]*"[ \t]+)?)(?:/min[ \t]+)?(?="(?:%BIN%|%~dp0bin\\)winws2?\.exe")'
+        if ($launch.Matches($batch).Count -ne 1) {
+            throw 'Не удалось определить команду запуска стратегии.'
+        }
+        $batch = $launch.Replace($batch, '$1/b ')
+        $temporary = Join-Path (Get-Location).Path ('.zapret-' + [guid]::NewGuid() + '.bat')
+        $file = [IO.File]::Open($temporary, 'CreateNew', 'Write', 'Read')
+        try {
+            $bytes = $encoding.GetBytes($batch)
+            $file.Write($bytes, 0, $bytes.Length)
+            $file.Dispose()
+            & $temporary
+        } finally {
+            $file.Dispose()
+            [IO.File]::Delete($temporary)
+        }
+        """;
 
     private const string CaptureStrategyProcesses = """
         function Get-ZapretProcess {
