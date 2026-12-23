@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath $PSScriptRoot
-$local=Join-Path (Split-Path $PSScriptRoot -Parent) '.rust-local'
+$local=Join-Path $PSScriptRoot '.rust-local'
 if(Test-Path "$local\cargo\bin\cargo.exe"){
   $env:CARGO_HOME="$local\cargo"
   $env:RUSTUP_HOME="$local\rustup"

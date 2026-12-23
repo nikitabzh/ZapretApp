@@ -3,3 +3,4 @@
 /page-*.png
 /*.zip
 *.sha256
+/.rust-local/
